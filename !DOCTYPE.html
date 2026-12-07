@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动化测试平台 - 演示原型</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        .page { display: none; }
+        .page.active { display: block; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-700">
+    <div class="max-w-7xl mx-auto p-6">
+        <!-- 首页 -->
+        <div id="page-home" class="page active">
+            <div class="mb-6 flex justify-between items-center">
+                <h1 class="text-2xl font-bold text-gray-800">自动化测试平台</h1>
+                <span class="text-sm text-gray-500">产品演示版（无真实接口）</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4">
+                <button onclick="goPage('page-api')" class="p-6 bg-white rounded-lg shadow hover:shadow-md transition">
+                    <i class="fa fa-plug text-primary text-2xl mb-2"></i>
+                    <div class="font-semibold">接口自动化模块</div>
+                    <div class="text-xs text-gray-400">日常测试 + 接口回归</div>
+                </button>
+                <button onclick="goPage('page-ui')" class="p-6 bg-white rounded-lg shadow hover:shadow-md transition">
+                    <i class="fa fa-desktop text-primary text-2xl mb-2"></i>
+                    <div class="font-semibold">UI自动化模块</div>
+                    <div class="text-xs text-gray-400">Playwright脚本管理执行</div>
+                </button>
+                <button onclick="goPage('page-case')" class="p-6 bg-white rounded-lg shadow hover:shadow-md transition">
+                    <i class="fa fa-list-alt text-primary text-2xl mb-2"></i>
+                    <div class="font-semibold">测试用例库模块</div>
+                    <div class="text-xs text-gray-400">用例管理、手动/批量执行</div>
+                </button>
+                <button onclick="goPage('page-snapshot')" class="p-6 bg-white rounded-lg shadow hover:shadow-md transition">
+                    <i class="fa fa-link text-primary text-2xl mb-2"></i>
+                    <div class="font-semibold">长链路快照模块</div>
+                    <div class="text-xs text-gray-400">MVP：整条链路固化，暂不支持拖拽编排</div>
+                </button>
+                <button onclick="goPage('page-env')" class="p-6 bg-white rounded-lg shadow hover:shadow-md transition">
+                    <i class="fa fa-cogs text-primary text-2xl mb-2"></i>
+                    <div class="font-semibold">环境配置管理</div>
+                    <div class="text-xs text-gray-400">多环境、baseUrl、凭证隔离</div>
+                </button>
+                <button onclick="goPage('page-check')" class="p-6 bg-white rounded-lg shadow hover:shadow-md transition">
+                    <i class="fa fa-clock-o text-primary text-2xl mb-2"></i>
+                    <div class="font-semibold">定时巡检配置</div>
+                    <div class="text-xs text-gray-400">巡检飞书文档、变更提醒</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- 接口自动化 -->
+        <div id="page-api" class="page">
+            <div class="mb-6">
+                <button onclick="goPage('page-home')" class="text-primary"><i class="fa fa-arrow-left"></i> 返回首页</button>
+                <h2 class="text-xl font-bold mt-2">接口自动化模块</h2>
+                <div class="flex gap-4 mt-4 border-b">
+                    <button onclick="switchTab('tab-daily')" class="tab-btn py-2 px-3 border-b-2 border-primary text-primary">日常接口测试（CodeM统一入口）</button>
+                    <button onclick="switchTab('tab-regress')" class="tab-btn py-2 px-3">接口回归测试</button>
+                </div>
+            </div>
+            <div id="tab-daily" class="tab active">
+                <div class="bg-white p-5 rounded-lg shadow">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-1">业务编码</label>
+                        <input type="text" class="border w-full p-2 rounded" placeholder="例如：address-translate">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-1">自然语言指令（传给CodeM）</label>
+                        <textarea class="border w-full p-2 rounded h-28" placeholder="描述业务链路，生成测试用例 / 检查接口变更"></textarea>
+                    </div>
+                    <button onclick="showModal('modal-preview')" class="bg-primary text-white px-4 py-2 rounded">调用CodeM生成</button>
+                </div>
+            </div>
+            <div id="tab-regress" class="tab hidden">
+                <div class="bg-white p-5 rounded-lg shadow">
+                    <div class="mb-4 border-dashed border p-6 text-center rounded">脚本上传区域，上传自动化回归脚本</div>
+                    <div class="mb-4">
+                        <div class="font-medium mb-2">脚本列表</div>
+                        <div class="border rounded p-3 flex justify-between">
+                            <span>address-translate.py v1.2</span>
+                            <button onclick="showModal('modal-report')" class="text-primary">执行回归</button>
+                        </div>
+                    </div>
+                    <div class="text-xs text-gray-400">执行日志、结果自动推送飞书</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- UI自动化 -->
+        <div id="page-ui" class="page">
+            <div class="mb-6">
+                <button onclick="goPage('page-home')" class="text-primary"><i class="fa fa-arrow-left"></i> 返回首页</button>
+                <h2 class="text-xl font-bold mt-2">UI自动化模块</h2>
+            </div>
+            <div class="bg-white p-5 rounded-lg shadow">
+                <div class="mb-4 border-dashed border p-6 text-center rounded">Playwright脚本上传区域</div>
+                <div class="mb-4">
+                    <div class="font-medium mb-2">脚本列表</div>
+                    <div class="border rounded p-3 flex justify-between">
+                        <span>snapshot-page.spec.js</span>
+                        <button onclick="showModal('modal-report')" class="text-primary">执行</button>
+                    </div>
+                </div>
+                <div class="text-xs text-gray-400">AI辅助：脚本生成、定位失败排查；执行日志推送飞书</div>
+            </div>
+        </div>
+
+        <!-- 用例库 -->
+        <div id="page-case" class="page">
+            <div class="mb-6">
+                <button onclick="goPage('page-home')" class="text-primary"><i class="fa fa-arrow-left"></i> 返回首页</button>
+                <h2 class="text-xl font-bold mt-2">测试用例库模块</h2>
+            </div>
+            <div class="bg-white p-5 rounded-lg shadow">
+                <div class="flex gap-3 mb-4">
+                    <input type="text" class="border p-2 rounded w-64" placeholder="按业务编码筛选">
+                    <button class="bg-gray-200 px-3 rounded">筛选</button>
+                    <button onclick="showModal('modal-batch')" class="bg-primary text-white px-3 rounded">批量回归</button>
+                </div>
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="p-2 text-left">业务编码</th>
+                            <th class="p-2 text-left">用例名称</th>
+                            <th class="p-2 text-left">快照版本</th>
+                            <th class="p-2 text-left">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b">
+                            <td class="p-2">address-translate</td>
+                            <td class="p-2">地址翻译正向用例</td>
+                            <td class="p-2">v1.0</td>
+                            <td class="p-2"><button onclick="showModal('modal-report')" class="text-primary">执行</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="mt-4 text-xs text-gray-400">执行后生成原生报告，支持调用AI总结风险，报告自动推送飞书</div>
+            </div>
+        </div>
+
+        <!-- 快照模块 -->
+        <div id="page-snapshot" class="page">
+            <div class="mb-6">
+                <button onclick="goPage('page-home')" class="text-primary"><i class="fa fa-arrow-left"></i> 返回首页</button>
+                <h2 class="text-xl font-bold mt-2">长链路快照模块</h2>
+                <div class="text-amber-600 text-sm">⚠️ MVP版本：整条链路整体固化存储，暂不支持拖拽编排</div>
+            </div>
+            <div class="bg-white p-5 rounded-lg shadow">
+                <div class="font-medium mb-3">快照列表</div>
+                <div class="border rounded p-4 mb-3">
+                    <div class="flex justify-between items-center">
+                        <div>业务编码：address-translate | 版本 v1.0</div>
+                        <div class="flex gap-3">
+                            <button onclick="showModal('modal-report')" class="text-primary">执行整条链路</button>
+                            <button class="text-gray-500">撤回版本</button>
+                        </div>
+                    </div>
+                    <div class="text-xs text-gray-400 mt-1">链路：获取地址配置 → 地址翻译接口 → 选仓接口</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 环境配置 -->
+        <div id="page-env" class="page">
+            <div class="mb-6">
+                <button onclick="goPage('page-home')" class="text-primary"><i class="fa fa-arrow-left"></i> 返回首页</button>
+                <h2 class="text-xl font-bold mt-2">环境配置管理</h2>
+            </div>
+            <div class="bg-white p-5 rounded-lg shadow">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1">环境名称</label>
+                    <input type="text" class="border w-full p-2 rounded" value="测试环境">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1">BaseUrl</label>
+                    <input type="text" class="border w-full p-2 rounded" placeholder="https://test-api.xxx.com">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1">公共凭证 / Token</label>
+                    <input type="text" class="border w-full p-2 rounded">
+                </div>
+                <div class="text-xs text-gray-400">所有执行任务，可选择对应环境，环境隔离独立于快照</div>
+            </div>
+        </div>
+
+        <!-- 定时巡检 -->
+        <div id="page-check" class="page">
+            <div class="mb-6">
+                <button onclick="goPage('page-home')" class="text-primary"><i class="fa fa-arrow-left"></i> 返回首页</button>
+                <h2 class="text-xl font-bold mt-2">定时巡检配置</h2>
+            </div>
+            <div class="bg-white p-5 rounded-lg shadow">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1">绑定飞书文档地址</label>
+                    <input type="text" class="border w-full p-2 rounded">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1">绑定业务编码</label>
+                    <input type="text" class="border w-full p-2 rounded">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1">巡检周期</label>
+                    <select class="border p-2 rounded w-full">
+                        <option>每日巡检</option>
+                        <option>每6小时巡检</option>
+                    </select>
+                </div>
+                <div class="text-xs text-gray-400">检测接口变更后，企业微信推送通知给业务负责人</div>
+            </div>
+        </div>
+
+        <!-- 弹窗：CodeM预览弹窗 -->
+        <div id="modal-preview" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
+            <div class="bg-white p-6 w-[700px] rounded-lg">
+                <h3 class="font-bold text-lg mb-3">AI生成结果预览</h3>
+                <div class="mb-3">
+                    <div class="font-medium text-sm">解析链路：</div>
+                    <div class="text-sm text-gray-600 p-2 bg-gray-50 rounded">接口1 → 接口2 → 接口3</div>
+                </div>
+                <div class="mb-3">
+                    <div class="font-medium text-sm">生成测试用例：</div>
+                    <div class="text-sm text-gray-600 p-2 bg-gray-50 rounded">正向、边界、异常用例共8条</div>
+                </div>
+                <div class="mb-3">
+                    <div class="font-medium text-sm">变更差异：</div>
+                    <div class="text-sm text-green-600">新增1个接口，修改1个接口入参</div>
+                </div>
+                <div class="flex gap-3 justify-end mt-4">
+                    <button onclick="hideModal('modal-preview')" class="border px-3 py-2 rounded">驳回，补充备注</button>
+                    <button onclick="hideModal('modal-preview');showModal('modal-save')" class="bg-primary text-white px-3 py-2 rounded">校验通过</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 弹窗：保存选项 -->
+        <div id="modal-save" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
+            <div class="bg-white p-6 w-[500px] rounded-lg">
+                <h3 class="font-bold text-lg mb-3">同步保存选项</h3>
+                <div class="space-y-2 text-sm">
+                    <label><input type="checkbox" checked> 保存新版链路快照（带版本，支持撤回）</label>
+                    <label><input type="checkbox" checked> 保存用例到测试用例库</label>
+                    <label><input type="checkbox"> 入库后自动执行用例</label>
+                </div>
+                <div class="flex gap-3 justify-end mt-4">
+                    <button onclick="hideModal('modal-save')" class="border px-3 py-2 rounded">取消</button>
+                    <button onclick="hideModal('modal-save')" class="bg-primary text-white px-3 py-2 rounded">确认保存</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 弹窗：执行报告 -->
+        <div id="modal-report" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
+            <div class="bg-white p-6 w-[650px] rounded-lg">
+                <h3 class="font-bold text-lg mb-3">执行报告（模拟）</h3>
+                <div class="p-3 bg-gray-50 rounded text-sm mb-3">
+                    ✅ 执行成功，共5条用例，通过5条<br>
+                    日志：请求、响应、断言信息已收集
+                </div>
+                <div class="text-sm mb-3">
+                    <button class="text-primary">调用CodeM，AI总结风险和报错根因</button>
+                </div>
+                <div class="text-xs text-gray-400">报告&日志自动回传飞书文档 / 推送消息</div>
+                <div class="flex justify-end mt-4">
+                    <button onclick="hideModal('modal-report')" class="bg-primary text-white px-3 py-2 rounded">关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 弹窗：批量回归 -->
+        <div id="modal-batch" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
+            <div class="bg-white p-6 w-[500px] rounded-lg">
+                <h3 class="font-bold text-lg mb-3">批量回归</h3>
+                <div class="text-sm mb-3">勾选业务，批量执行用例</div>
+                <label class="block"><input type="checkbox"> address-translate</label>
+                <div class="flex justify-end mt-4 gap-3">
+                    <button onclick="hideModal('modal-batch')" class="border px-3 py-2 rounded">取消</button>
+                    <button onclick="hideModal('modal-batch');showModal('modal-report')" class="bg-primary text-white px-3 py-2 rounded">开始批量执行</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goPage(pageId) {
+            document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'))
+            document.getElementById(pageId).classList.add('active')
+        }
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'))
+            document.getElementById(tabId).classList.remove('hidden')
+        }
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden')
+        }
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden')
+        }
+    </script>
+</body>
+</html>

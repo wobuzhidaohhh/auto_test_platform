@@ -1,0 +1,15 @@
+# Streamlit 深色主题（配合 frontend/theme.py 的自定义 CSS 使用）
+[theme]
+base = "dark"                        # 深色基底
+primaryColor = "#7c3aed"             # 主色：暗紫
+backgroundColor = "#121218"          # 页面底色
+secondaryBackgroundColor = "#1b1b28" # 卡片/侧栏底色
+textColor = "#d8d8e0"                # 正文浅灰
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"              # 隐藏 Deploy 按钮（保留最小工具条）
+showErrorDetails = true
+
+[browser]
+gatherUsageStats = false
