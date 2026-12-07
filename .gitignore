@@ -13,5 +13,6 @@ env/
 backend.log
 frontend.log
 .pytest_cache/
+data/
 .idea/
 .vscode/

@@ -30,6 +30,8 @@ from pathlib import Path
 from app.core.config import settings
 
 MAX_LOG_CHARS = 30000
+# 报告产物固定落地目录（便于在本地直接打开查看；已加入 .gitignore）
+_ARTIFACT_ROOT = Path(__file__).resolve().parents[2] / "data" / "artifacts"
 
 
 @dataclass
@@ -197,7 +199,7 @@ def run_script(
 # 项目级执行：本地目录(path) / git 仓库(git) + 入口命令
 # --------------------------------------------------------------------------- #
 def _collect_artifacts(base: Path, pattern: str | None, limit: int = 5) -> list[dict]:
-    """收集执行后产生的报告产物（按修改时间倒序，最多 limit 个）。"""
+    """收集执行后产生的报告产物，并复制到平台固定目录便于查看（按修改时间倒序，最多 limit 个）。"""
     if not pattern:
         return []
     try:
@@ -205,20 +207,49 @@ def _collect_artifacts(base: Path, pattern: str | None, limit: int = 5) -> list[
     except Exception:  # noqa: BLE001  非法 glob 直接忽略
         return []
     files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-    return [{"path": str(p.relative_to(base)), "size": p.stat().st_size} for p in files[:limit]]
+    dest_dir = _ARTIFACT_ROOT / f"{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:4]}"
+    items: list[dict] = []
+    for src in files[:limit]:
+        item = {"path": str(src.relative_to(base)), "size": src.stat().st_size}
+        try:
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            dest = dest_dir / src.name
+            shutil.copy2(src, dest)
+            item["saved"] = str(dest)
+        except Exception:  # noqa: BLE001  复制失败不影响执行结果
+            pass
+        items.append(item)
+    return items
 
 
 def _parse_counts(text: str) -> dict:
-    """尽力从输出里提取 passed/failed（pytest 风格或常见中文写法），提不到就返回空。"""
+    """尽力从输出里提取用例统计：优先中文汇总行，其次 pytest 英文汇总；取不到返回空。"""
     out: dict = {}
-    m = re.search(r"(\d+)\s*passed", text, re.I) or re.search(r"通过\s*[:：]?\s*(\d+)", text)
-    if m:
-        out["passed"] = int(m.group(1))
-    m = re.search(r"(\d+)\s*failed", text, re.I) or re.search(r"失败\s*[:：]?\s*(\d+)", text)
-    if m:
-        out["failed"] = int(m.group(1))
+    # 1) 中文汇总（示例：总计 70 条 | 通过 27 | 通过(有差异) 11 | 不通过 32 | 异常 0）
+    for line in text.splitlines():
+        if "总计" in line and ("通过" in line or "失败" in line):
+            total = re.search(r"总计\s*[:：]?\s*(\d+)", line)
+            passed = re.search(r"(?<!不)通过\s*[:：]?\s*(\d+)", line)
+            diff = re.search(r"通过\s*\(有差异\)\s*[:：]?\s*(\d+)", line)
+            failed = re.search(r"不通过\s*[:：]?\s*(\d+)", line)
+            if total:
+                out["total"] = int(total.group(1))
+            if passed:
+                out["passed"] = int(passed.group(1))
+            if diff:
+                out["passed_with_diff"] = int(diff.group(1))
+            if failed:
+                out["failed"] = int(failed.group(1))
     if out:
-        out["total"] = out.get("passed", 0) + out.get("failed", 0)
+        return out
+    # 2) pytest 英文汇总（取最后一次匹配，避免只读到中间过程）
+    for key, pat in (("passed", r"(\d+)\s+passed"), ("failed", r"(\d+)\s+failed"),
+                     ("errors", r"(\d+)\s+error")):
+        m = re.findall(pat, text, re.I)
+        if m:
+            out[key] = int(m[-1])
+    if out:
+        out["total"] = out.get("passed", 0) + out.get("failed", 0) + out.get("errors", 0)
     return out
 
 

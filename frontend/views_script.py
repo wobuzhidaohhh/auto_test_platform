@@ -7,7 +7,16 @@
 """
 import streamlit as st
 
-from frontend.common import env_selector_input, get_screen, goto, page_header, parse_json, show, show_task
+from frontend.common import (
+    env_selector_input,
+    get_screen,
+    goto,
+    page_header,
+    parse_env_vars,
+    parse_json,
+    show,
+    show_task,
+)
 
 
 def render_script(client) -> None:
@@ -74,10 +83,27 @@ def _detail(client, script_id) -> None:
             st.write(f"产物收集：`{s['report_glob']}`")
         st.markdown("**额外环境变量**")
         st.json(s.get("env_vars"))
+        with st.expander("✏️ 编辑执行配置（含额外环境变量）"):
+            with st.form(f"sc_edit_{script_id}"):
+                e_work = st.text_input("项目目录 / git 仓库地址", value=s.get("work_dir") or "")
+                e_run = st.text_input("入口命令", value=s.get("run_command") or "")
+                e_setup = st.text_input("执行前命令（可选）", value=s.get("setup_command") or "")
+                cur_env = s.get("env_vars") or {}
+                env_text = "\n".join(f"{k}={v}" for k, v in cur_env.items())
+                e_env = st.text_area("额外环境变量（每行 KEY=VALUE，或 JSON）", value=env_text, height=120)
+                e_glob = st.text_input("产物收集（可选）", value=s.get("report_glob") or "")
+                e_remark = st.text_input("备注", value=s.get("remark") or "")
+                if st.form_submit_button("保存修改"):
+                    show(client.put(f"/scripts/{script_id}", json={
+                        "work_dir": e_work or None, "run_command": e_run or None,
+                        "setup_command": e_setup or None, "env_vars": parse_env_vars(e_env),
+                        "report_glob": e_glob or None, "remark": e_remark or None,
+                    }), "保存修改")
 
     st.divider()
     st.caption("真实执行：text=单文件(pytest/python)；path/git=项目级(入口命令)。"
-               "环境会注入 TEST_BASE_URL / TEST_HEADERS / TEST_ENV_ID 给脚本。")
+               "环境会注入 TEST_BASE_URL / TEST_HEADERS / TEST_ENV_ID 给脚本。"
+               "执行后报告会存到项目根目录 data/artifacts/（见报告里的 artifacts[].saved）。")
     env_id, _ = env_selector_input(client, "sc_d_env")
     b1, b2 = st.columns(2)
     if b1.button("执行脚本", key="sc_d_exec"):
@@ -140,8 +166,10 @@ def _new_project(client, source: str) -> None:
         run_command = st.text_input("入口命令", value="python -m pytest -q",
                                     placeholder="如 python -m address_policy.case_runner --all --report")
         setup_command = st.text_input("执行前命令（可选）", placeholder="如 pip install -r requirements.txt")
-        env_vars = st.text_area("额外环境变量（JSON，可选）", height=100,
-                                placeholder='{"AUTH_TOKEN": "xxx", "BUSINESS_ID": "1"}')
+        env_vars = st.text_area(
+            "额外环境变量（可选，两种写法都行）", height=110,
+            placeholder='AUTH_TOKEN=你的token\nBUSINESS_ID=1\n\n或者 JSON： {"AUTH_TOKEN": "xxx", "BUSINESS_ID": "1"}',
+        )
         report_glob = st.text_input("产物收集（可选）", placeholder="如 reports/*.json")
         cron = st.text_input("定时表达式（二期，可空）")
         remark = st.text_input("备注")
@@ -150,7 +178,7 @@ def _new_project(client, source: str) -> None:
             result = client.post("/scripts", json={
                 "script_name": name, "script_type": stype, "script_source": source,
                 "work_dir": work_dir or None, "run_command": run_command or None,
-                "setup_command": setup_command or None, "env_vars": parse_json(env_vars),
+                "setup_command": setup_command or None, "env_vars": parse_env_vars(env_vars),
                 "report_glob": report_glob or None, "cron_expr": cron or None,
                 "remark": remark or None,
             })

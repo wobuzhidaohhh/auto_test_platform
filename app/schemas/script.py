@@ -47,6 +47,9 @@ class ScriptListItem(BaseModel):
     script_source: str = "text"
     work_dir: str | None = None
     run_command: str | None = None
+    setup_command: str | None = None
+    env_vars: dict | None = None
+    report_glob: str | None = None
     cron_expr: str | None = None
     remark: str | None = None
     create_time: datetime | None = None

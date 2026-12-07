@@ -38,6 +38,34 @@ def parse_json(text, default=None):
         return default
 
 
+def parse_env_vars(text, default=None):
+    """解析「额外环境变量」，两种写法都支持：
+
+    1) JSON：  {"AUTH_TOKEN": "xxx", "BUSINESS_ID": "1"}
+    2) 每行一条：AUTH_TOKEN=xxx
+                BUSINESS_ID=1
+    """
+    if not isinstance(text, str):
+        return default
+    raw = text.strip()
+    if not raw:
+        return default
+    if raw.startswith("{"):
+        return parse_json(raw, default)
+    env: dict[str, str] = {}
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, sep, value = line.partition("=")
+        key = key.strip()
+        if not sep or not key:
+            st.warning(f"这行不是 KEY=VALUE 格式，已跳过：{line}")
+            continue
+        env[key] = value.strip()
+    return env or default
+
+
 def cell_text(row, key: str) -> str:
     """从 data_editor 的行里安全取字符串（处理 None / NaN）。"""
     value = row.get(key)
