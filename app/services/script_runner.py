@@ -261,7 +261,8 @@ def run_project(
         logs.append(f"[失败] {message}")
         report = {"type": script_type, "runner": "command", "source": script_source, "mock": False,
                   "returncode": rc, "duration": 0.0,
-                  "workdir": str(cwd) if cwd else None, "run_command": run_command}
+                  "workdir": str(cwd) if cwd else None, "run_command": run_command,
+                  "setup_command": setup_command or None}
         if hint:
             report["hint"] = hint
             logs.append(f"[提示] {hint}")
@@ -306,6 +307,36 @@ def run_project(
                         hint=r"path 模式需填存在的项目目录，例如 D:\address_api")
 
     # 2) 执行（setup 可选 → 入口命令）
+    # 单仓库多项目：入口命令以 `cd 子目录 && ...` 开头时自动切换工作目录
+    # （setup_command 同样支持该写法：此时 cwd 已切换，去掉重复的 cd 前缀即可）
+    original_command = run_command
+    cd_match = re.match(
+        r'^\s*cd\s+(?:/d\s+)?(?:"([^"]+)"|\'([^\']+)\'|([^\s&]+))\s*&&\s*(.+)$', run_command or "", re.I | re.S)
+    if cd_match:
+        sub = (cd_match.group(1) or cd_match.group(2) or cd_match.group(3) or "").strip()
+        sub_cwd = Path(sub) if Path(sub).is_absolute() else (cwd / sub)
+        if sub_cwd.is_dir():
+            logs.append(f"[子目录] cd {sub}")
+            cwd = sub_cwd
+            run_command = cd_match.group(4).strip()
+        else:
+            logs.append(f"[子目录] 不存在，忽略 cd：{sub}")
+
+    if (setup_command or "").strip():
+        setup_match = re.match(
+            r'^\s*cd\s+(?:/d\s+)?(?:"([^"]+)"|\'([^\']+)\'|([^\s&]+))\s*&&\s*(.+)$', setup_command, re.I | re.S)
+        if setup_match:
+            setup_sub = (setup_match.group(1) or setup_match.group(2) or setup_match.group(3) or "").strip()
+            setup_rest = setup_match.group(4).strip()
+            # 若入口命令没有切目录、而 setup 指定了子目录，则按 setup 的子目录切换
+            candidate = Path(setup_sub) if Path(setup_sub).is_absolute() else (cwd / setup_sub)
+            if not cd_match and candidate.is_dir():
+                logs.append(f"[子目录] cd {setup_sub}（来自 setup 命令）")
+                cwd = candidate
+            else:
+                logs.append(f"[setup] 去掉重复的 cd 前缀：{setup_sub}")
+            setup_command = setup_rest
+
     started = time.time()
     logs.append(f"[工作目录] {cwd}")
     logs.append(f"[环境注入] TEST_BASE_URL={base_url or '-'}  TEST_ENV_ID={env_id or '-'}  "
@@ -347,8 +378,8 @@ def run_project(
 
     report = {"type": script_type, "runner": "command", "source": script_source, "mock": False,
               "returncode": returncode, "duration": elapsed, "workdir": str(cwd),
-              "run_command": run_command, "setup_command": setup_command or None,
-              "artifacts": artifacts}
+              "run_command": run_command, "run_command_raw": original_command,
+              "setup_command": setup_command or None, "artifacts": artifacts}
     report.update(counts)
     if hint:
         report["hint"] = hint
