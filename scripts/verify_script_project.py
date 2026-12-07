@@ -114,17 +114,15 @@ def main() -> int:
     if r.get("code") != 400:
         errors.append("缺入口命令应返回 400")
 
-    # 6) git 模式：未安装 git 时应给出安装提示
-    if shutil.which("git") is None:
-        s6 = make_script("git模式", "git", work_dir="https://example.com/x.git",
-                         run_command="python -m pytest -q")
-        d = client.post(f"/api/v1/scripts/{s6['id']}/execute", json={}, timeout=60).json()["data"]
-        task_ids.append(d["task_id"])
-        print(f"[6] 缺git status={d['status']} hint={d['report'].get('hint')}")
-        if d["status"] != "失败" or "git" not in str(d["report"].get("hint", "")).lower():
-            errors.append("未安装 git 时应给出安装提示")
-    else:
-        print("[6] 已安装 git，跳过缺 git 提示校验")
+    # 6) git 模式：仓库无效时应失败并给出可读提示（未找到 git 或 clone 失败都算）
+    fake_repo = str(proj / "definitely_not_a_repo")
+    s6 = make_script("git模式", "git", work_dir=f"{fake_repo}#main", run_command="python -m pytest -q")
+    d = client.post(f"/api/v1/scripts/{s6['id']}/execute", json={}, timeout=120).json()["data"]
+    task_ids.append(d["task_id"])
+    hint = str(d["report"].get("hint") or "")
+    print(f"[6] git异常 status={d['status']} hint={hint}")
+    if d["status"] != "失败" or not ("git" in hint.lower() or "clone" in hint.lower()):
+        errors.append("git 仓库异常时应失败并给出可读提示")
 
     # 清理
     with SessionLocal() as db:

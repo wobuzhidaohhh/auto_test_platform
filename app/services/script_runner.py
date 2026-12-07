@@ -297,7 +297,8 @@ def run_project(
             return fail(f"git clone 异常: {exc}", hint="检查仓库地址 / 网络 / 凭证")
         logs += ["---- git clone ----", _cap((res.stdout or "") + (res.stderr or ""))]
         if res.returncode != 0:
-            return fail(f"git clone 失败（exit={res.returncode}）", hint="检查仓库地址、分支、网络与凭证")
+            return fail(f"git clone 失败（exit={res.returncode}）",
+                        hint="git clone 失败：检查仓库地址、分支、网络与凭证（私有仓库需配置凭据）")
     else:
         cwd = Path(work_dir or "")
         if not work_dir or not cwd.is_dir():

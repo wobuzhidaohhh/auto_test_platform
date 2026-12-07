@@ -5,7 +5,7 @@
 host: 127.0.0.1
 port: 3306
 user: root
-password: bugaosuni666
+password: <你的本地 MySQL 密码（真实密码写在 .env，不要提交）>
 database: test_platform
 字符集：utf8mb4
 数据库引擎：InnoDB
