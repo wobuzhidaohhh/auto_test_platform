@@ -126,6 +126,8 @@ def execute_snapshot(chain_id: int, payload: ChainExecuteIn, db: Session = Depen
             method=n.method,
             request_body=n.request_body,
             param_map=n.param_map,
+            headers=n.headers,
+            base_url=n.base_url,
             description=n.description,
         )
         for n in nodes
@@ -141,6 +143,7 @@ def execute_snapshot(chain_id: int, payload: ChainExecuteIn, db: Session = Depen
             headers=payload.headers,
             timeout=payload.timeout,
             stop_on_fail=payload.stop_on_fail,
+            allow_empty_base=True,
         )
     except ValueError as exc:
         return fail(str(exc), code=400)

@@ -99,6 +99,15 @@ def get_record(record_id: int, db: Session = Depends(get_db)):
     return ok(AiRecordItem.model_validate(obj).model_dump(mode="json"))
 
 
+@router.delete("/ai/records/{record_id}", summary="删除AI生成记录")
+def delete_record(record_id: int, db: Session = Depends(get_db)):
+    obj = crud.get(db, record_id)
+    if not obj:
+        raise HTTPException(404, f"AI记录不存在: id={record_id}")
+    crud.delete(db, obj)
+    return ok(True, msg="删除成功")
+
+
 @router.post("/ai/generate/confirm", summary="人工确认后落库(快照/用例)")
 def ai_confirm(payload: AiConfirmIn, db: Session = Depends(get_db)):
     record = crud.get(db, payload.record_id)

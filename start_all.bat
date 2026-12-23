@@ -36,7 +36,7 @@ powershell -NoProfile -Command "for($i=0;$i -lt 40;$i++){ try { if((Invoke-WebRe
 
 rem ---------- 3) frontend ----------
 echo [3/3] Starting frontend on 127.0.0.1:8501 ...
-start "auto-test-frontend" /min python -m streamlit run frontend/app.py --server.port 8501 --server.headless true
+start "auto-test-frontend" /min python -m streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
 powershell -NoProfile -Command "for($i=0;$i -lt 40;$i++){ try { if((Invoke-WebRequest 'http://127.0.0.1:8501' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200){ Write-Host '    frontend: OK'; exit 0 } } catch {}; Start-Sleep 1 }; Write-Host '    frontend: FAILED  (see D:\auto-test-platform\frontend.log)'; exit 1"
 
 echo.

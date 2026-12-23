@@ -1,14 +1,50 @@
-"""长链路快照：列表 / 详情（接口顺序 + 执行到某步 + 版本回退）/ 新建。"""
+"""长链路快照：列表 / 详情（接口顺序 + 编辑入参 + 执行到某步 + 版本回退）/ 新建。"""
+import json
+
 import streamlit as st
 
 from frontend.common import cell_text, env_selector_input, get_screen, goto, page_header, parse_json, show
 
-NEW_COLUMNS = ["中文名", "方法", "路径", "请求体(JSON)", "参数映射(JSON)"]
+
+def _node_row(n: dict) -> dict:
+    """把节点转成可编辑的一行（JSON 字段序列化为字符串）。"""
+    return {
+        "中文名": n.get("description") or "",
+        "方法": n.get("method") or "POST",
+        "路径": n.get("api_path") or "",
+        "请求体(JSON)": json.dumps(n.get("request_body"), ensure_ascii=False) if n.get("request_body") is not None else "",
+        "参数映射(JSON)": json.dumps(n.get("param_map"), ensure_ascii=False) if n.get("param_map") is not None else "",
+        "域名(base_url)": n.get("base_url") or "",
+        "请求头(JSON)": json.dumps(n.get("headers"), ensure_ascii=False) if n.get("headers") is not None else "",
+    }
+
+
+def _nodes_from_rows(edited) -> list:
+    """把编辑后的行还原为节点列表（空 JSON 视为 None）。"""
+    out: list = []
+    for i, row in enumerate(edited.to_dict("records"), start=1):
+        path = cell_text(row, "路径")
+        if not path:
+            continue
+        out.append({
+            "sort": i,
+            "description": cell_text(row, "中文名") or None,
+            "method": (cell_text(row, "方法") or "GET").upper(),
+            "api_path": path,
+            "request_body": parse_json(cell_text(row, "请求体(JSON)")),
+            "param_map": parse_json(cell_text(row, "参数映射(JSON)")),
+            "base_url": cell_text(row, "域名(base_url)") or None,
+            "headers": parse_json(cell_text(row, "请求头(JSON)")),
+        })
+    return out
+
+NEW_COLUMNS = ["中文名", "方法", "路径", "请求体(JSON)", "参数映射(JSON)", "域名(base_url)", "请求头(JSON)"]
 DEFAULT_NODES = [
     {"中文名": "创建订单", "方法": "POST", "路径": "/api/create",
-     "请求体(JSON)": '{"name": "po"}', "参数映射(JSON)": ""},
+     "请求体(JSON)": '{"name": "po"}', "参数映射(JSON)": "", "域名(base_url)": "", "请求头(JSON)": ""},
     {"中文名": "确认订单", "方法": "POST", "路径": "/api/confirm",
-     "请求体(JSON)": '{"order_id": null}', "参数映射(JSON)": '{"order_id": "prev.data.orderNo"}'},
+     "请求体(JSON)": '{"order_id": null}', "参数映射(JSON)": '{"order_id": "prev.data.orderNo"}',
+     "域名(base_url)": "", "请求头(JSON)": ""},
 ]
 
 
@@ -43,17 +79,21 @@ def _list(client) -> None:
         st.info("暂无业务链路，点右上角「＋ 新建链路」创建")
         return
 
-    header = st.columns([2, 3, 1, 1, 1])
+    header = st.columns([2, 3, 1, 1, 3])
     for col, title in zip(header, ["业务编码", "链路名称", "版本", "节点数", "操作"]):
         col.markdown(f"**{title}**")
     for r in rows:
-        cols = st.columns([2, 3, 1, 1, 1])
+        cols = st.columns([2, 3, 1, 1, 3])
         cols[0].write(r["business_code"])
         cols[1].write(r["chain_name"])
         cols[2].write(r["version"])
         cols[3].write(r["node_count"])
-        if cols[4].button("查看", key=f"snap_open_{r['id']}"):
+        b1, b2 = cols[4].columns(2)
+        if b1.button("查看", key=f"snap_open_{r['id']}"):
             goto("detail", r["id"])
+            st.rerun()
+        if b2.button("删除", key=f"snap_del_{r['id']}"):
+            show(client.delete(f"/snapshots/{r['id']}"), "删除链路")
             st.rerun()
 
 
@@ -74,9 +114,24 @@ def _detail(client, chain_id) -> None:
     st.info(seq)
     st.dataframe(
         [{"步骤": i + 1, "中文名": n.get("description"), "方法": n["method"], "路径": n["api_path"],
-          "请求体": n.get("request_body"), "参数映射": n.get("param_map")} for i, n in enumerate(nodes)],
+          "域名": n.get("base_url") or "(用环境)", "请求体": n.get("request_body"),
+          "参数映射": n.get("param_map")} for i, n in enumerate(nodes)],
         use_container_width=True,
     )
+
+    st.divider()
+    st.markdown("**编辑节点（改入参/域名后保存 → 生成新版本）**")
+    st.caption("动态值（如 EO/WO/快递号/箱号）直接填到该节点的「请求体(JSON)」里即可；保存会生成新版本，旧版本保留、可回退。")
+    edited = st.data_editor(
+        [_node_row(n) for n in nodes], num_rows="dynamic", use_container_width=True,
+        key=f"snap_edit_{chain_id}",
+    )
+    if st.button("保存修改（生成新版本）", key=f"snap_edit_save_{chain_id}"):
+        res = client.put(f"/snapshots/{chain_id}", json={"nodes": _nodes_from_rows(edited)})
+        show(res, "保存修改")
+        if res.get("code") == 200:
+            goto("detail", res["data"]["id"])
+            st.rerun()
 
     st.divider()
     st.markdown("**执行**")
@@ -179,6 +234,8 @@ def _new(client) -> None:
                 "api_path": path,
                 "request_body": parse_json(cell_text(row, "请求体(JSON)")),
                 "param_map": parse_json(cell_text(row, "参数映射(JSON)")),
+                "base_url": cell_text(row, "域名(base_url)") or None,
+                "headers": parse_json(cell_text(row, "请求头(JSON)")),
             })
         result = client.post("/snapshots", json={
             "chain_name": chain_name, "business_code": business_code,

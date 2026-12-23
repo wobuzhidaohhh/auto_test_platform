@@ -12,11 +12,14 @@ GLOBAL_ENV_KEY = "global_env_id"    # 侧边栏「当前环境」-> 各页面默
 # 顶部导航：(key, 显示名)，顺序即导航顺序
 MODULES = [
     ("ai", "AI生成用例"),
+    ("explore", "自主探索"),
+    ("chat", "测试助手"),
     ("snapshot", "快照链路管理"),
     ("case", "测试用例库"),
     ("tools", "测试工具"),
     ("script", "回归脚本管理"),
     ("task", "执行记录"),
+    ("report", "测试报告"),
     ("env", "环境管理"),
 ]
 

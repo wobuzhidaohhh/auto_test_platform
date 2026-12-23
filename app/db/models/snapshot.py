@@ -58,4 +58,10 @@ class SnapshotNode(Base):
     method: Mapped[str] = mapped_column(String(10), nullable=False, comment="请求方法(GET/POST/PUT/DELETE)")
     request_body: Mapped[dict | None] = mapped_column(JSON, nullable=True, comment="请求体(json)")
     param_map: Mapped[dict | None] = mapped_column(JSON, nullable=True, comment="上下游参数映射(json)")
+    base_url: Mapped[str | None] = mapped_column(
+        String(255), nullable=True, comment="节点自定义域名(留空用链路/环境的)；支持跨域链路"
+    )
+    headers: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True, comment="节点自定义请求头(与链路头合并)"
+    )
     description: Mapped[str | None] = mapped_column(String(500), nullable=True, comment="节点描述")

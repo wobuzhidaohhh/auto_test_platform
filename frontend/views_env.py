@@ -1,4 +1,6 @@
 """环境配置 / 任务记录：列表 / 详情 / 新建。"""
+import json
+
 import streamlit as st
 
 from frontend.common import get_screen, goto, page_header, parse_json, show
@@ -96,7 +98,7 @@ def _env_new(client) -> None:
 def _task_list(client) -> None:
     st.subheader("任务记录")
     c1, c2 = st.columns(2)
-    tt = c1.selectbox("任务类型", ["", "snapshot", "case", "script_interface", "script_ui"], key="task_tt")
+    tt = c1.selectbox("任务类型", ["", "snapshot", "case", "script_interface", "script_ui", "tool", "agent"], key="task_tt")
     stt = c2.selectbox("状态", ["", "待确认", "执行中", "成功", "失败"], key="task_st")
 
     items = client.get("/tasks", params={"task_type": tt or None, "status": stt or None}).get("data") or []
@@ -105,17 +107,21 @@ def _task_list(client) -> None:
         st.info("暂无任务记录")
         return
 
-    header = st.columns([1, 2, 2, 2, 1])
+    header = st.columns([1, 2, 2, 2, 3])
     for col, title in zip(header, ["id", "类型", "状态", "rel_id", "操作"]):
         col.markdown(f"**{title}**")
     for it in items:
-        cols = st.columns([1, 2, 2, 2, 1])
+        cols = st.columns([1, 2, 2, 2, 3])
         cols[0].write(it["id"])
         cols[1].write(it["task_type"])
         cols[2].write(it["status"])
         cols[3].write(it["rel_id"])
-        if cols[4].button("查看", key=f"task_open_{it['id']}"):
+        b1, b2 = cols[4].columns(2)
+        if b1.button("查看", key=f"task_open_{it['id']}"):
             goto("detail", it["id"])
+            st.rerun()
+        if b2.button("删除", key=f"task_del_{it['id']}"):
+            show(client.delete(f"/tasks/{it['id']}"), "删除")
             st.rerun()
 
 
@@ -127,5 +133,20 @@ def _task_detail(client, task_id) -> None:
     st.text_area("run_log", t.get("run_log") or "", height=240, key="task_log_ta", label_visibility="collapsed")
     st.markdown("**执行报告**")
     st.json(t.get("report"))
+    report = t.get("report") or {}
+    final_text = report.get("final") or t.get("ai_analysis")
+    dl1, dl2 = st.columns(2)
+    if final_text:
+        dl1.download_button("⬇ 下载报告(.md)", data=str(final_text).encode("utf-8"),
+                            file_name=f"报告_task{t.get('id')}.md", mime="text/markdown", key="task_dl_md")
+    dl2.download_button("⬇ 下载报告(.json)",
+                        data=json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8"),
+                        file_name=f"报告_task{t.get('id')}.json", mime="application/json", key="task_dl_json")
     if t.get("ai_analysis"):
         st.info(t["ai_analysis"])
+
+    st.divider()
+    if st.button("删除该任务", key="task_d_del"):
+        show(client.delete(f"/tasks/{task_id}"), "删除")
+        goto("list")
+        st.rerun()

@@ -57,3 +57,8 @@ def update(db: Session, obj: AiGenerationRecord, **fields) -> AiGenerationRecord
     db.commit()
     db.refresh(obj)
     return obj
+
+
+def delete(db: Session, obj: AiGenerationRecord) -> None:
+    db.delete(obj)
+    db.commit()

@@ -33,6 +33,7 @@ class StepSpec:
     request_body: dict | None = None
     headers: dict | None = None
     param_map: dict | None = None
+    base_url: str | None = None      # 节点自定义域名（跨域链路用）；为空则用链路/环境 base_url
     expect: dict | None = None
     description: str | None = None
 
@@ -176,7 +177,8 @@ def run_step(
     timeout: int,
     sort: int,
 ) -> StepResult:
-    url = base_url.rstrip("/") + "/" + (spec.api_path or "").lstrip("/")
+    base = spec.base_url or base_url or ""
+    url = base.rstrip("/") + "/" + (spec.api_path or "").lstrip("/")
     had_body = spec.request_body is not None
     body = copy.deepcopy(spec.request_body) if had_body else None
     headers = {**(default_headers or {}), **(spec.headers or {})}

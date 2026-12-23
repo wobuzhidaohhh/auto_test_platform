@@ -77,22 +77,22 @@ def _list(client) -> None:
     if kw:
         items = [x for x in items if kw in x["business_code"] or kw in (x["business_name"] or "")]
     env_id, base_url = env_selector_input(client, "biz_env", "执行环境（供「执行」按钮使用）")
-    st.caption(f"共 {len(items)} 个业务")
+    st.caption(f"共 {len(items)} 个业务（「删除」= 级联清理该业务及其用例/链路）")
     if not items:
         st.info("暂无业务：可在「AI 统一入口」生成，或点右上角「＋ 新建业务」")
         return
 
-    header = st.columns([3, 3, 2, 2, 2, 3])
+    header = st.columns([3, 3, 2, 2, 2, 4])
     for col, title in zip(header, ["业务编码", "业务名称", "功能用例", "接口用例", "版本", "操作"]):
         col.markdown(f"**{title}**")
     for it in items:
-        cols = st.columns([3, 3, 2, 2, 2, 3])
+        cols = st.columns([3, 3, 2, 2, 2, 4])
         cols[0].write(it["business_code"])
         cols[1].write(it["business_name"])
         cols[2].write(it["functional_count"])
         cols[3].write(it["interface_count"])
         cols[4].write(it.get("latest_version") or "-")
-        b1, b2 = cols[5].columns(2)
+        b1, b2, b3 = cols[5].columns(3)
         if b1.button("查看", key=f"biz_open_{it['business_code']}"):
             goto("detail", it["business_code"])
             st.rerun()
@@ -100,6 +100,9 @@ def _list(client) -> None:
             show_batch(client.post("/cases/business-execute", json={
                 "business_code": it["business_code"], "env_id": env_id, "base_url": base_url,
             }), f"业务「{it['business_name']}」")
+        if b3.button("删除", key=f"biz_del_{it['business_code']}"):
+            show(client.delete(f"/businesses/{it['business_code']}/purge"), "删除业务(含用例/链路)")
+            st.rerun()
 
 
 def _detail(client, business_code) -> None:

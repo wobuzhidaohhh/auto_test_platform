@@ -1,4 +1,4 @@
-"""联调 / 使用自研 Agent（用例生成助手）。
+"""联调 / 使用自研 Agent（AI探索性测试助手）。
 
 走平台内部接口：/ai/generate（调真实 Agent）→ 预览 → 可选 /ai/generate/confirm 落库。
 

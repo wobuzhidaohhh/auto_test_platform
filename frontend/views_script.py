@@ -49,16 +49,20 @@ def _table(client, container, script_type: str) -> None:
             st.info("暂无脚本，点右上角「＋ 新增脚本」")
             return
         st.caption(f"共 {len(items)} 个")
-        header = st.columns([3, 1, 3, 1])
+        header = st.columns([3, 1, 3, 3])
         for col, title in zip(header, ["脚本名称", "来源", "备注", "操作"]):
             col.markdown(f"**{title}**")
         for it in items:
-            cols = st.columns([3, 1, 3, 1])
+            cols = st.columns([3, 1, 3, 3])
             cols[0].write(it["script_name"])
             cols[1].write(it.get("script_source") or "text")
             cols[2].write(it.get("remark") or "-")
-            if cols[3].button("查看", key=f"sc_open_{script_type}_{it['id']}"):
+            b1, b2 = cols[3].columns(2)
+            if b1.button("查看", key=f"sc_open_{script_type}_{it['id']}"):
                 goto("detail", it["id"])
+                st.rerun()
+            if b2.button("删除", key=f"sc_del_{script_type}_{it['id']}"):
+                show(client.delete(f"/scripts/{it['id']}"), "删除脚本")
                 st.rerun()
 
 

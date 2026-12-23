@@ -9,15 +9,18 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.v1.agent import router as agent_router
 from app.api.v1.ai import router as ai_router
 from app.api.v1.business import router as business_router
 from app.api.v1.case import router as case_router
 from app.api.v1.engine import router as engine_router
 from app.api.v1.environment import router as environment_router
 from app.api.v1.feishu import router as feishu_router
+from app.api.v1.mcp import router as mcp_router
 from app.api.v1.script import router as script_router
 from app.api.v1.snapshot import router as snapshot_router
 from app.api.v1.task import router as task_router
+from app.api.v1.tools import router as tools_router
 from app.core.config import settings
 from app.schemas.common import fail, ok
 
@@ -55,6 +58,9 @@ def create_app() -> FastAPI:
     application.include_router(script_router, prefix="/api/v1")
     application.include_router(task_router, prefix="/api/v1")
     application.include_router(engine_router, prefix="/api/v1")
+    application.include_router(tools_router, prefix="/api/v1")
+    application.include_router(mcp_router, prefix="/api/v1")
+    application.include_router(agent_router, prefix="/api/v1")
     return application
 
 

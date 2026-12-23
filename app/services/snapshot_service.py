@@ -34,6 +34,8 @@ def _apply_nodes(db: Session, chain: SnapshotChain, nodes: list[dict]) -> None:
             method=(nd.get("method") or "GET").upper(),
             request_body=nd.get("request_body"),
             param_map=nd.get("param_map"),
+            base_url=nd.get("base_url"),
+            headers=nd.get("headers"),
             description=nd.get("description"),
         )
 
@@ -45,6 +47,8 @@ def _node_dict(n) -> dict:
         "method": n.method,
         "request_body": n.request_body,
         "param_map": n.param_map,
+        "base_url": getattr(n, "base_url", None),
+        "headers": getattr(n, "headers", None),
         "description": n.description,
     }
 

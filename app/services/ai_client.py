@@ -125,7 +125,7 @@ def _mock_cases(business_code: str, tested_fields: list[str]) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- #
-# 自研 Agent 平台接入（用例生成助手）
+# 自研 Agent 平台接入（AI探索性测试助手）
 # --------------------------------------------------------------------------- #
 CASE_KEY_ALIASES = {
     "case_no": ("case_no", "编号", "用例编号"),
@@ -250,8 +250,9 @@ def _build_message(business_code: str, prompt: str, project_url: str | None = No
     return "\n".join(lines)
 
 
-def call_agent(business_code: str, prompt: str, project_url: str | None = None) -> dict:
-    """调用自研 Agent（POST /messages，SSE 流），返回其最终 JSON。
+def _agent_stream(message: str, invoke_path: str | None = None,
+                  api_key: str | None = None) -> str:
+    """向自研 Agent 发一条消息（POST /messages，SSE 流），返回拼接后的原始文本。
 
     实测（malo.vsigo.cn）：
       POST /api/v1/agents/{agent_id}/messages
@@ -262,15 +263,15 @@ def call_agent(business_code: str, prompt: str, project_url: str | None = None) 
     base = (settings.AI_BASE_URL or "").rstrip("/")
     if not base:
         raise ValueError("未配置 AI_BASE_URL（.env 里填 Agent 平台地址）")
-    path = settings.AI_INVOKE_PATH or f"/api/v1/agents/{settings.AI_AGENT_CODE}/messages"
+    path = invoke_path or settings.AI_INVOKE_PATH or f"/api/v1/agents/{settings.AI_AGENT_CODE}/messages"
     url = base + "/" + path.lstrip("/")
 
     headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
-    if settings.AI_API_KEY:
-        headers[settings.AI_AUTH_HEADER] = f"{settings.AI_AUTH_PREFIX} {settings.AI_API_KEY}".strip()
+    key = settings.AI_API_KEY if api_key is None else api_key
+    if key:
+        headers[settings.AI_AUTH_HEADER] = f"{settings.AI_AUTH_PREFIX} {key}".strip()
 
-    body = {"message": _build_message(business_code, prompt, project_url),
-            "user_id": settings.AI_USER_ID or "tester"}
+    body = {"message": message, "user_id": settings.AI_USER_ID or "tester"}
 
     resp = requests.post(url, headers=headers, json=body, stream=True, timeout=settings.AI_TIMEOUT)
     if resp.status_code != 200:
@@ -304,7 +305,20 @@ def call_agent(business_code: str, prompt: str, project_url: str | None = None) 
         raise ValueError(
             f"Agent 信息不足：{needs_input.get('question') or needs_input.get('message') or needs_input}"
         )
-    return _extract_json(answer)
+    return answer
+
+
+def call_agent(business_code: str, prompt: str, project_url: str | None = None) -> dict:
+    """调用自研 Agent 生成链路+用例，返回其最终 JSON。"""
+    return _extract_json(_agent_stream(_build_message(business_code, prompt, project_url)))
+
+
+def ask_agent(message: str, invoke_path: str | None = None, api_key: str | None = None) -> str:
+    """向自研 Agent 发一条原始消息，返回文本（供 Agent Loop 的规划器使用）。
+
+    invoke_path / api_key 可指定「专用规划器」（留空则用 AI_INVOKE_PATH / AI_API_KEY）。
+    """
+    return _agent_stream(message, invoke_path, api_key)
 
 
 # 从 step 文本里尽力解析接口信息（Agent 目前把 method/path/入参 写在「操作步骤」里）
@@ -530,7 +544,7 @@ def normalize_payload(payload: dict, business_code: str, prompt: str = "") -> di
 def generate_chain_and_cases(business_code: str, prompt: str, project_url: str | None = None) -> AiResult:
     """统一入口：按 settings.AI_MODE 选择 Mock 或自研 Agent。
 
-    Mode=agent  -> HTTP 调用 Agent（用例生成助手）并归一化；
+    Mode=agent  -> HTTP 调用 Agent（AI探索性测试助手）并归一化；
     Mode=mock   -> 本地 Mock（默认）。
     """
     if (settings.AI_MODE or "mock").strip().lower() == "agent":

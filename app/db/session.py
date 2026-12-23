@@ -18,7 +18,7 @@ engine = create_engine(
     settings.database_url,
     echo=settings.DB_ECHO,
     pool_pre_ping=True,   # 取连接前先 ping，避免 MySQL 8 小时断连
-    pool_recycle=3600,
+    pool_recycle=90,      # 本机 wait_timeout=120s；比它小，超时就换新连接，避免长任务(如漏测分析)写库时连接已死
     future=True,
 )
 

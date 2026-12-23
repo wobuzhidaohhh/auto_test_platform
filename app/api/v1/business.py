@@ -3,6 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.crud import business as crud
+from app.crud import case as case_crud
+from app.crud import snapshot as snap_crud
 from app.db.session import get_db
 from app.schemas.business import BusinessCreate, BusinessItem, BusinessOverviewItem, BusinessUpdate
 from app.schemas.common import fail, ok
@@ -47,3 +49,21 @@ def delete_business(business_code: str, db: Session = Depends(get_db)):
         raise HTTPException(404, f"业务不存在: {business_code}")
     crud.delete(db, obj)
     return ok(True, msg="删除成功")
+
+
+@router.delete("/businesses/{business_code}/purge", summary="删除业务并级联清理其用例/快照链路")
+def purge_business(business_code: str, db: Session = Depends(get_db)):
+    """一键清理：删除该业务下所有用例、所有版本的快照链路（含节点），以及业务本身。"""
+    removed_cases = 0
+    for case in case_crud.list_all(db, business_code=business_code, limit=100000):
+        case_crud.delete(db, case)
+        removed_cases += 1
+    removed_chains = 0
+    for chain in list(snap_crud.list_versions(db, business_code)):
+        snap_crud.delete_chain(db, chain)
+        removed_chains += 1
+    biz = crud.get_by_code(db, business_code)
+    if biz:
+        crud.delete(db, biz)
+    return ok({"business_code": business_code, "deleted_cases": removed_cases,
+               "deleted_chains": removed_chains}, msg="清理完成")

@@ -28,18 +28,23 @@ def _list(client) -> None:
         st.info("暂无 AI 记录，点右上角「＋ 新建生成」")
         return
 
-    header = st.columns([1, 3, 2, 2, 1])
+    header = st.columns([1, 3, 2, 2, 3])
     for col, title in zip(header, ["id", "业务编码", "状态", "模型", "操作"]):
         col.markdown(f"**{title}**")
     for it in items:
-        cols = st.columns([1, 3, 2, 2, 1])
+        cols = st.columns([1, 3, 2, 2, 3])
         cols[0].write(it["id"])
         cols[1].write(it["business_code"])
         cols[2].write(it["status"])
         cols[3].write(it.get("model_name") or "-")
-        if cols[4].button("查看", key=f"ai_open_{it['id']}"):
+        b1, b2 = cols[4].columns(2)
+        if b1.button("查看", key=f"ai_open_{it['id']}"):
             goto("detail", it["id"])
             st.rerun()
+        if b2.button("删除", key=f"ai_del_{it['id']}"):
+            show(client.delete(f"/ai/records/{it['id']}"), "删除")
+            st.rerun()
+
 
 
 def _preview_cases(cases: list[dict]) -> None:
@@ -110,6 +115,12 @@ def _detail(client, rec_id) -> None:
             }), "确认保存")
         if b2.button("驳回", key="ai_d_reject"):
             show(client.post(f"/ai/records/{rec_id}/reject"), "驳回")
+
+    st.divider()
+    if st.button("删除该记录", key="ai_d_del"):
+        show(client.delete(f"/ai/records/{rec_id}"), "删除")
+        goto("list")
+        st.rerun()
 
 
 def _generate(client) -> None:

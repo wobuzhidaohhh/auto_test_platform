@@ -9,6 +9,8 @@ class NodeIn(BaseModel):
     method: str = Field("GET", description="请求方法")
     request_body: dict | None = Field(None, description="请求体")
     param_map: dict[str, str] | None = Field(None, description="上游取值映射 {下游字段: 来源}")
+    base_url: str | None = Field(None, max_length=255, description="节点自定义域名(留空用链路/环境的)")
+    headers: dict | None = Field(None, description="节点自定义请求头(与链路头合并)")
     description: str | None = None
     sort: int | None = Field(None, description="节点顺序，不传按提交顺序")
 
@@ -23,6 +25,8 @@ class NodeItem(BaseModel):
     method: str
     request_body: dict | None = None
     param_map: dict | None = None
+    base_url: str | None = None
+    headers: dict | None = None
     description: str | None = None
 
 
@@ -47,6 +51,8 @@ class NodePatch(BaseModel):
     method: str | None = None
     request_body: dict | None = None
     param_map: dict | None = None
+    base_url: str | None = None
+    headers: dict | None = None
     description: str | None = None
 
 

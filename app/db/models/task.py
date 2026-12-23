@@ -14,6 +14,7 @@ class TaskRecord(Base):
         Index("idx_task_type", "task_type"),
         Index("idx_rel_id", "rel_id"),
         Index("idx_env_id", "env_id"),
+        Index("idx_session", "session_id"),
         Index("idx_type_rel", "task_type", "rel_id"),
         {"comment": "任务执行记录表"},
     )
@@ -31,6 +32,9 @@ class TaskRecord(Base):
     )
     env_id: Mapped[int | None] = mapped_column(
         BIGINT(unsigned=True), nullable=True, comment="执行环境id(environment.id)"
+    )
+    session_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, comment="对话会话id(对话式探索/分析用；同一会话的多次提问共用)"
     )
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, server_default=text("'待确认'"), comment="任务状态：待确认/执行中/成功/失败"

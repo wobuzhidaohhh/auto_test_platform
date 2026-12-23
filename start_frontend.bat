@@ -12,7 +12,8 @@ for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":8501 " ^| findstr "LISTENIN
     taskkill /PID %%a /F >nul 2>&1
 )
 
-echo Starting frontend on http://127.0.0.1:8501 ...
-start "auto-test-frontend" /min python -m streamlit run frontend/app.py --server.port 8501 --server.headless true
-echo Done. Open http://127.0.0.1:8501/?page=ai
+echo Starting frontend on http://0.0.0.0:8501 (local: http://127.0.0.1:8501) ...
+start "auto-test-frontend" /min python -m streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+echo Done. Local: http://127.0.0.1:8501/?page=ai
+echo LAN (share with teammates, same network): http://<your-LAN-IP>:8501
 timeout /t 3 >nul

@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     DB_CHARSET: str = "utf8mb4"
     DB_ECHO: bool = False
 
-    # ---- AI 接入（自研 Agent 平台：用例生成助手）----
+    # ---- AI 接入（自研 Agent 平台：AI探索性测试助手）----
     AI_MODE: str = "mock"                     # mock | agent
     AI_BASE_URL: str = ""                     # 例如 https://agent.internal
     AI_INVOKE_PATH: str = ""                  # 例如 /api/v1/agents/invoke
@@ -43,6 +43,22 @@ class Settings(BaseSettings):
     AI_TIMEOUT: int = 180                      # Agent 跑起来较慢，给足超时
     AI_SEND_FORMAT_HINT: bool = True            # 每次调用是否附带「输出格式要求」（保证返回可解析）
     AI_DOC_MAX_CHARS: int = 20000               # 上传 Word 文档提取文本的最大字符数（超长截断，避免超出 Agent 消息长度）
+
+    # ---- 工具集（营销业务工具依赖的本地脚本项目路径）----
+    MARKETING_AUTOTEST_PATH: str = ""           # qa-scripts/Marketing_Full_Regression_Test/auto_test（含 marketing/ 包）
+    PFPT_AUTOTEST_PATH: str = ""                # qa-scripts/pifapitui（含 pfpt/ 包：批发批退）
+
+    # ---- 产品经理远程 MCP（知识工具 pm.ask_product_manager）----
+    PM_MCP_URL: str = ""                        # 例如 https://malo.vsigo.cn/api/v1/agents/<id>/mcp
+    PM_MCP_TOOL: str = "call_fims-prd"          # 产品经理暴露的工具名
+    PM_MCP_TOKEN: str = ""                      # 可选：malo 平台 token（当前产品经理无需鉴权）
+    PM_MCP_TIMEOUT: int = 600                   # 产品经理跑推理较慢，给足超时
+
+    # ---- Agent Loop 专用规划器（可选；留空则复用 AI_* 的 Agent 当规划器）----
+    AGENT_PLANNER_INVOKE_PATH: str = ""         # 例如 /api/v1/agents/<planner_id>/messages
+    AGENT_PLANNER_API_KEY: str = ""
+
+
 
     # ---- 回归脚本执行 ----
     SCRIPT_TIMEOUT: int = 300                   # 脚本单次执行超时（秒），超时强制终止并判失败

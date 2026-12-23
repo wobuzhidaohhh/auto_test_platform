@@ -18,7 +18,10 @@ from frontend.common import get_client
 from frontend.theme import current_module, inject_css, top_nav
 from frontend.views_ai import render_ai
 from frontend.views_case import render_case
+from frontend.views_chat import render_chat
 from frontend.views_env import render_environment, render_task
+from frontend.views_explore import render_explore
+from frontend.views_report import render_report
 from frontend.views_script import render_script
 from frontend.views_snapshot import render_snapshot
 from frontend.views_tools import render_tools
@@ -26,11 +29,14 @@ from frontend.views_tools import render_tools
 # 顶部导航：key -> 渲染函数（导航顺序见 frontend/theme.MODULES）
 RENDERERS = {
     "ai": render_ai,
+    "explore": render_explore,
+    "chat": render_chat,
     "snapshot": render_snapshot,
     "case": render_case,
     "tools": render_tools,
     "script": render_script,
     "task": render_task,
+    "report": render_report,
     "env": render_environment,
 }
 
